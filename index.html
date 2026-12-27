@@ -3473,7 +3473,7 @@ function buildPosters(){
     b.type = 'button'; b.className = 'poster'; b.dataset.idx = idx; b.dataset.id = w.id;
     b.setAttribute('aria-label', `${w.title}, ${w.author}`);
     if (i >= shown.length) { b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); }
-    b.innerHTML = `<span class="mat"><img alt="" src="${w.image}" draggable="false"></span><span class="cap"><b></b><span></span></span>` +
+    b.innerHTML = `<span class="mat"><img alt="" draggable="false"></span><span class="cap"><b></b><span></span></span>` +
       (w.type === 'code' ? `<span class="tag"><svg viewBox="0 0 24 24">${ICON.code}</svg></span>` : '');
     b.querySelector('b').textContent = w.title;
     b.querySelector('.cap span').textContent = [w.klass, w.author].filter(Boolean).join(' ');
@@ -3517,6 +3517,7 @@ function placePosters(){
   const cx = P.W / 2, reach = P.W / 2 + P.pw / 2;
   P.els.forEach((el, i) => {
     const x = posterX(i), vis = x > -P.step * 1.2 && x < P.W + P.step * .2;
+    if ((x < P.W + P.step * 2 || x > P.T - P.step * 3) && !el.dataset.ready){ el.dataset.ready = 1; el.querySelector('img').src = shown[el.dataset.idx].image; }   // 큰 그림은 화면 양옆 두 장까지만 미리 받는다
     el.style.visibility = vis ? '' : 'hidden';
     if (!vis) return;
     const d = Math.min(1, Math.abs(x + P.pw / 2 - cx) / reach), s = 1.08 - .26 * d, hot = el === P.hover;
