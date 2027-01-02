@@ -3344,7 +3344,10 @@ const serverStore = CONFIG && window.supabase && (() => {
       if (!teacherOn){ await sb.auth.signOut(); return { ok: false, why: 'notTeacher' }; }
       return { ok: true };
     },
-    async logout(){ await sb.auth.signOut(); teacherOn = false; },
+    async logout(){   // 이 기기만 로그아웃한다. 실패하면 로그인이 남으므로 알린다
+      const { error } = await sb.auth.signOut({ scope: 'local' }); if (error) throw error;
+      teacherOn = false;
+    },
     isTeacher(){ return teacherOn; },
     async approve(w){
       if (w.filesIn === 'inbox'){
@@ -3811,17 +3814,6 @@ function fill(index){
   const many = shown.length > 1; $('prev').hidden = $('next').hidden = !many;
 }
 
-function openWork(card, index){
-  const row = card.closest('.row'); if (row) row.classList.add('hold');
-  const v = view = { card, row, index, opener: card };
-  const show = () => { if (view !== v) return; fill(index); $('viewer').hidden = false; document.body.style.overflow = 'hidden'; };   // 열리는 도중 닫혔으면 채우지 않는다
-  if (canVT){
-    card.style.viewTransitionName = 'piece';
-    const t = document.startViewTransition(() => { card.style.viewTransitionName = ''; $('stage').style.viewTransitionName = 'piece'; show(); });
-    t.finished.finally(() => { $('stage').style.viewTransitionName = ''; if (view === v) $('vClose').focus(); });
-  } else { show(); $('vClose').focus(); }
-}
-
 function closeWork(skipAnim){
   if (!view) return;
   const { card, row } = view, same = card && card.isConnected && +card.dataset.idx === view.index;
@@ -4058,7 +4050,7 @@ const RD = (() => {
   });
   $('reader').addEventListener('click', e => { if (e.target === $('reader')) close(); });
   $('rdClose').onclick = close;
-  return { open, close, isOpen: () => !!ctx };
+  return { open, close };
 })();
 
 $('rdClose').innerHTML = icon('x');
@@ -4398,7 +4390,8 @@ async function deskMain(tab){
       <button type="button" class="btn ghost" data-go="code">학생에게 주소 보여 주기</button>
       ${server ? '' : '<button type="button" class="btn ghost" data-go="settings">설정</button>'}
       <button type="button" class="btn ghost" data-go="yearend">학년말 정리</button>
-      <button type="button" class="btn ghost" data-go="leave">학생 화면으로</button></div>
+      <button type="button" class="btn ghost" data-go="leave">학생 화면으로</button>
+      <button type="button" class="btn ghost" data-go="logout">로그아웃</button></div>
     <div class="seg" role="group" aria-label="작품 상태">${['pending', 'approved', 'rejected'].map(st => `<button type="button" data-tab="${st}" aria-pressed="${st === deskTab}">${DESK_STATE[st]} ${count(st)}</button>`).join('')}</div>
     ${deskTab === 'pending' && list.length > 1 ? `<div class="desk-tools"><button type="button" class="btn blue" data-go="allok">모두 승인 (${list.length}점)</button></div>` : ''}
     ${list.length ? `<div class="desk-list">${list.map(deskItem).join('')}</div>` : `<p class="desk-empty">${DESK_STATE[deskTab]} 작품이 없어요.</p>`}
@@ -4498,6 +4491,10 @@ $('deskBody').addEventListener('click', async e => {
   }
   if (go === 'leave'){
     closeDesk(); return;   // 로그아웃 없이 창만 닫는다(사용자 결정). 로그인은 이 기기에 남는다
+  }
+  if (go === 'logout'){   // 여럿이 쓰는 컴퓨터에서 선생님 로그인을 지운다
+    try { await store.logout(); } catch (err) { return toast('로그아웃하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요'); }
+    deskStudents = new Map(); closeDesk(); await refresh(); return toast('이 기기에서 로그아웃했어요');
   }
   const item = t.closest('.desk-item'), w = item && userWorks.find(x => x.id === item.dataset.id); if (!w) return;
   const more = item.querySelector('.desk-more');
