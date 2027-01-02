@@ -3811,17 +3811,6 @@ function fill(index){
   const many = shown.length > 1; $('prev').hidden = $('next').hidden = !many;
 }
 
-function openWork(card, index){
-  const row = card.closest('.row'); if (row) row.classList.add('hold');
-  const v = view = { card, row, index, opener: card };
-  const show = () => { if (view !== v) return; fill(index); $('viewer').hidden = false; document.body.style.overflow = 'hidden'; };   // 열리는 도중 닫혔으면 채우지 않는다
-  if (canVT){
-    card.style.viewTransitionName = 'piece';
-    const t = document.startViewTransition(() => { card.style.viewTransitionName = ''; $('stage').style.viewTransitionName = 'piece'; show(); });
-    t.finished.finally(() => { $('stage').style.viewTransitionName = ''; if (view === v) $('vClose').focus(); });
-  } else { show(); $('vClose').focus(); }
-}
-
 function closeWork(skipAnim){
   if (!view) return;
   const { card, row } = view, same = card && card.isConnected && +card.dataset.idx === view.index;
@@ -4058,7 +4047,7 @@ const RD = (() => {
   });
   $('reader').addEventListener('click', e => { if (e.target === $('reader')) close(); });
   $('rdClose').onclick = close;
-  return { open, close, isOpen: () => !!ctx };
+  return { open, close };
 })();
 
 $('rdClose').innerHTML = icon('x');
